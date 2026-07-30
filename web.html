@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITOS Console - Investment & Trading OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/idb@7/build/umd.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc; /* Slate 50 */
+            overflow: hidden; /* App-like feel, handle scroll in containers */
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        .card {
+            background-color: #1e293b; /* Slate 800 */
+            border: 1px solid #334155; /* Slate 700 */
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .input-field {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            color: #f8fafc;
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            width: 100%;
+            transition: all 0.2s;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6; /* Blue 500 */
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary { background-color: #3b82f6; color: white; border: 1px solid #2563eb; }
+        .btn-primary:hover { background-color: #2563eb; }
+        
+        .btn-secondary { background-color: #334155; color: #f8fafc; border: 1px solid #475569; }
+        .btn-secondary:hover { background-color: #475569; }
+
+        .btn-ghost { background-color: transparent; color: #94a3b8; border: 1px solid #334155; }
+        .btn-ghost:hover { background-color: #334155; color: white; }
+
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: #94a3b8;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 0.25rem;
+        }
+        
+        .sidebar-item:hover { background-color: #1e293b; color: #f8fafc; }
+        .sidebar-item.active { background-color: #3b82f6; color: white; font-weight: 600; box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3); }
+
+        table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        th { 
+            background-color: #0f172a; 
+            color: #94a3b8; 
+            font-size: 0.75rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.05em; 
+            padding: 0.75rem 1rem; 
+            border-bottom: 1px solid #334155;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        td { 
+            padding: 0.75rem 1rem; 
+            border-bottom: 1px solid #1e293b; 
+            color: #cbd5e1;
+            font-size: 0.875rem;
+        }
+        tr:hover td { background-color: #1e293b; }
+        
+        /* Modals */
+        .modal-overlay {
+            background-color: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="flex h-screen w-screen">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-full flex-shrink-0 z-20">
+        <div class="p-6 border-b border-slate-800">
+            <h1 class="text-2xl font-bold text-blue-400">ITOS Console</h1>
+            <p class="text-xs text-slate-500 mt-1">Investment & Trading OS</p>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto p-4 space-y-1" id="main-nav">
+            <div class="sidebar-item" data-target="dashboard">📊 10. Consolidated Dashboard</div>
+            <div class="sidebar-item active" data-target="universe">🌌 1. Universe Manager</div>
+            <div class="sidebar-item" data-target="capital">💰 2. Capital Allocation</div>
+            <div class="sidebar-item" data-target="risk">🛡️ 3. Risk Console</div>
+            <div class="sidebar-item" data-target="longterm">📈 4. Long-Term Investing</div>
+            <div class="sidebar-item" data-target="swing">⚡ 5. Swing Journal</div>
+            <div class="sidebar-item" data-target="positional">⏳ 5. Positional Journal</div>
+            <div class="sidebar-item" data-target="research">🔬 6. Research & Screener</div>
+            <div class="sidebar-item" data-target="sector">🔄 7. Sector Rotation</div>
+            <div class="sidebar-item" data-target="macro">🌍 8. Macro Tracker</div>
+        </nav>
+
+        <div class="p-4 border-t border-slate-800">
+            <button onclick="exportBackup()" class="w-full text-xs text-blue-400 hover:text-blue-300 transition-colors flex items-center justify-center gap-1 mb-2 bg-blue-900/20 py-1.5 rounded border border-blue-900/50"><span>💾</span> Backup Data (JSON)</button>
+            <button onclick="importBackup()" class="w-full text-xs text-indigo-400 hover:text-indigo-300 transition-colors flex items-center justify-center gap-1 mb-5 bg-indigo-900/20 py-1.5 rounded border border-indigo-900/50"><span>📂</span> Restore Data (JSON)</button>
+            <button onclick="factoryReset()" class="w-full text-xs text-slate-500 hover:text-red-400 transition-colors">Factory Reset Data</button>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-full bg-slate-900 overflow-hidden relative">
+        <header class="h-16 border-b border-slate-800 flex items-center px-8 bg-slate-900/50 backdrop-blur z-10 flex-shrink-0">
+            <h2 id="current-module-title" class="text-xl font-semibold text-slate-200">Loading...</h2>
+        </header>
+        
+        <div id="module-container" class="flex-1 overflow-y-auto p-8">
+            <!-- Dynamic Content Renders Here -->
+        </div>
+    </main>
+
+    <script>
+        // --- 1. CORE STATE & DEFAULTS ---
+        let appState = null;
+        let activeModule = 'universe';
+        let stockSort = { column: 'symbol', direction: 'asc' }; 
+        let selectedIndexFilter = null; 
+        let selectedStockIds = new Set(); // Tracks bulk selection
+
+        const STORE_KEY = 'itos_v2_data';
+
+        const DEFAULT_STATE = {
+            capital: { base: 5000000, sip: 50000 },
+            engines: [
+                { id: 'e1', name: 'Long-Term Investing', targetPct: 50 },
+                { id: 'e2', name: 'Positional Trading', targetPct: 15 },
+                { id: 'e3', name: 'Swing Trading', targetPct: 15 },
+                { id: 'e4', name: 'Intraday', targetPct: 0 },
+                { id: 'e5', name: 'Cash Reserve', targetPct: 10 },
+                { id: 'e6', name: 'Global Diversification', targetPct: 10 },
+            ],
+            indices: [], // { id, name, category }
+            stocks: [], // { id, symbol, name, sector, currentPrice, indexIds: [] }
+            marketRegime: 'Neutral'
+        };
+
+        // --- 2. STORAGE UTILS (IndexedDB) ---
+        let dbInstance = null;
+        async function getDB() {
+            if (!dbInstance && window.idb) {
+                dbInstance = await idb.openDB('itos_db', 1, {
+                    upgrade(db) {
+                        if (!db.objectStoreNames.contains('state_store')) {
+                            db.createObjectStore('state_store');
+                        }
+                    }
+                });
+            }
+            return dbInstance;
+        }
+
+        async function initDB() {
+            try {
+                const db = await getDB();
+                const data = await db.get('state_store', STORE_KEY);
+                if (data) {
+                    appState = data;
+                } else {
+                    appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+                    await saveState();
+                }
+            } catch (e) {
+                console.error("IDB error, falling back to localStorage", e);
+                const local = localStorage.getItem(STORE_KEY);
+                appState = local ? JSON.parse(local) : JSON.parse(JSON.stringify(DEFAULT_STATE));
+            }
+        }
+
+        async function saveState() {
+            try {
+                const db = await getDB();
+                if (db) {
+                    await db.put('state_store', appState, STORE_KEY);
+                } else {
+                    throw new Error("DB not initialized");
+                }
+            } catch (e) {
+                localStorage.setItem(STORE_KEY, JSON.stringify(appState));
+            }
+        }
+
+        async function factoryReset() {
+            if(confirm("DANGER: Wipe all data and restore factory defaults? This cannot be undone.")) {
+                appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+                await saveState();
+                location.reload();
+            }
+        }
+
+        // --- BACKUP & RESTORE UTILS ---
+        window.exportBackup = () => {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", `itos_backup_${new Date().toISOString().slice(0,10)}.json`);
+            dlAnchorElem.click();
+        };
+
+        window.importBackup = () => {
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = '.json';
+            fileInput.onchange = e => {
+                const file = e.target.files[0];
+                if(!file) return;
+                const reader = new FileReader();
+                reader.onload = async (event) => {
+                    try {
+                        const importedState = JSON.parse(event.target.result);
+                        if (importedState && Array.isArray(importedState.stocks) && Array.isArray(importedState.indices)) {
+                            if(confirm("Are you sure you want to overwrite current data with this backup?")) {
+                                appState = importedState;
+                                await saveState();
+                                location.reload();
+                            }
+                        } else {
+                            alert("Invalid ITOS backup file format.");
+                        }
+                    } catch (err) {
+                        alert("Error parsing backup file. Ensure it is a valid JSON.");
+                    }
+                };
+                reader.readAsText(file);
+            };
+            fileInput.click();
+        };
+
+        // --- 3. UI ROUTING ---
+        const moduleTitles = {
+            'dashboard': '10. Consolidated Dashboard',
+            'universe': '1. Universe Manager',
+            'capital': '2. Capital Allocation',
+            'risk': '3. Risk Console',
+            'longterm': '4. Long-Term Investing',
+            'swing': '5. Swing Journal',
+            'positional': '5. Positional Journal',
+            'research': '6. Research & Screener',
+            'sector': '7. Sector Rotation',
+            'macro': '8. Macro Tracker'
+        };
+
+        function switchModule(target) {
+            activeModule = target;
+            document.querySelectorAll('.sidebar-item').forEach(el => {
+                el.classList.toggle('active', el.dataset.target === target);
+            });
+            document.getElementById('current-module-title').innerText = moduleTitles[target] || target;
+            
+            // Clear selections when switching modules
+            selectedStockIds.clear();
+
+            const c = getContainer();
+            c.innerHTML = ''; 
+
+            if (target === 'universe') renderUniverseManager();
+            else c.innerHTML = `<div class="flex h-full items-center justify-center text-slate-500">Module [${target}] is under construction. See Core Requirement first.</div>`;
+        }
+
+        function getContainer() {
+            return document.getElementById('module-container');
+        }
+
+        // --- STREAMING_CHUNK: Universe Manager JS Logic ---
+
+        window.getDisplayStocks = () => {
+            let displayStocks = appState.stocks;
+            if (selectedIndexFilter) {
+                displayStocks = appState.stocks.filter(s => s.indexIds.includes(selectedIndexFilter));
+            }
+            // Sorting Logic
+            displayStocks.sort((a, b) => {
+                let valA = a[stockSort.column];
+                let valB = b[stockSort.column];
+                
+                // Handle numeric sorting for prices
+                if (stockSort.column === 'currentPrice') {
+                    valA = parseFloat(valA) || 0;
+                    valB = parseFloat(valB) || 0;
+                } else {
+                    if(typeof valA === 'string') valA = valA.toLowerCase();
+                    if(typeof valB === 'string') valB = valB.toLowerCase();
+                }
+                
+                if (valA < valB) return stockSort.direction === 'asc' ? -1 : 1;
+                if (valA > valB) return stockSort.direction === 'asc' ? 1 : -1;
+                return 0;
+            });
+            return displayStocks;
+        };
+
+        window.toggleSelectAllStocks = (e) => {
+            const isChecked = e.target.checked;
+            const displayStocks = getDisplayStocks();
+            if (isChecked) {
+                displayStocks.forEach(s => selectedStockIds.add(s.id));
+            } else {
+                selectedStockIds.clear();
+            }
+            renderUniverseManager();
+        };
+
+        window.toggleStockSelection = (id, e) => {
+            if (e.target.checked) {
+                selectedStockIds.add(id);
+            } else {
+                selectedStockIds.delete(id);
+            }
+            renderUniverseManager();
+        };
+
+        window.deleteSelectedStocks = async () => {
+            if (selectedStockIds.size === 0) return;
+            if (!confirm(`Delete ${selectedStockIds.size} selected stocks? This action cannot be undone.`)) return;
+            
+            appState.stocks = appState.stocks.filter(s => !selectedStockIds.has(s.id));
+            selectedStockIds.clear();
+            await saveState();
+            renderUniverseManager();
+        };
+
+        window.deleteAllDisplayedStocks = async () => {
+            const displayStocks = getDisplayStocks();
+            if (displayStocks.length === 0) return;
+            
+            const msg = selectedIndexFilter 
+                ? `WARNING: Delete ALL ${displayStocks.length} stocks currently in this index?` 
+                : `CRITICAL WARNING: Delete your ENTIRE universe of ${displayStocks.length} stocks?`;
+                
+            if (!confirm(msg)) return;
+
+            const displayIds = new Set(displayStocks.map(s => s.id));
+            appState.stocks = appState.stocks.filter(s => !displayIds.has(s.id));
+            selectedStockIds.clear();
+            await saveState();
+            renderUniverseManager();
+        };
+
+        window.toggleIndexFilter = (indexId, event) => {
+            if(event && event.target.tagName === 'BUTTON') return;
+            selectedIndexFilter = (selectedIndexFilter === indexId) ? null : indexId;
+            selectedStockIds.clear(); // Clear bulk selections when filter changes
+            renderUniverseManager();
+        };
+
+        window.clearIndexFilter = () => {
+            selectedIndexFilter = null;
+            selectedStockIds.clear();
+            renderUniverseManager();
+        }
+
+        window.toggleStockSort = (column) => {
+            if (stockSort.column === column) {
+                stockSort.direction = stockSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                stockSort.column = column;
+                stockSort.direction = 'asc';
+            }
+            renderUniverseManager();
+        };
+
+        // Modal Helpers
+        window.openStockModal = () => { 
+            document.getElementById('form-stock').reset(); 
+            document.getElementById('stk-id').value = ''; 
+            
+            // Pre-select index if filtered
+            document.querySelectorAll('input[name="stk-indices"]').forEach(cb => {
+                cb.checked = selectedIndexFilter && cb.value === selectedIndexFilter;
+            });
+            
+            document.getElementById('stock-modal').classList.remove('hidden'); 
+        };
+        window.closeStockModal = () => { document.getElementById('stock-modal').classList.add('hidden'); };
+        
+        window.openImportStocksModal = () => {
+            document.getElementById('import-stock-modal').classList.remove('hidden');
+            if (window.resetImportModal) window.resetImportModal();
+            
+            // Populate Dropdown for tagging
+            const sel = document.getElementById('import-tag-index');
+            sel.innerHTML = '<option value="">-- No Index (Upload to Universe only) --</option>';
+            appState.indices.forEach(idx => {
+                sel.innerHTML += `<option value="${idx.id}" ${selectedIndexFilter === idx.id ? 'selected' : ''}>${idx.name}</option>`;
+            });
+        };
+        window.closeImportStocksModal = () => { document.getElementById('import-stock-modal').classList.add('hidden'); };
+
+        // --- STREAMING_CHUNK: CSV Parsing & Handlers ---
+        
+        window.handleIndexSubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('idx-id').value;
+            const category = document.getElementById('idx-category').value;
+            let name = document.getElementById('idx-name-select').value;
+            
+            if (!name || name === 'custom') {
+                name = document.getElementById('idx-name-input').value.trim();
+            }
+
+            if(!name || !category) return;
+
+            if (id) {
+                const idx = appState.indices.find(x => x.id === id);
+                if(idx) { idx.name = name; idx.category = category; }
+            } else {
+                appState.indices.push({ id: 'idx_'+Date.now(), name, category });
+            }
+            await saveState();
+            document.getElementById('form-index').reset();
+            updateIndexNameDropdown(); // Reset UI
+            renderUniverseManager();
+        };
+
+        window.handleStockSubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('stk-id').value;
+            const symbol = document.getElementById('stk-symbol').value.toUpperCase();
+            const name = document.getElementById('stk-name').value;
+            const sector = document.getElementById('stk-sector').value;
+            const price = parseFloat(document.getElementById('stk-price').value) || 0;
+            
+            const indexIds = Array.from(document.querySelectorAll('input[name="stk-indices"]:checked')).map(cb => cb.value);
+
+            if (id) {
+                const stk = appState.stocks.find(x => x.id === id);
+                if(stk) { Object.assign(stk, { symbol, name, sector, currentPrice: price, indexIds }); }
+            } else {
+                appState.stocks.push({ id: 'stk_'+Date.now(), symbol, name, sector, currentPrice: price, indexIds });
+            }
+            
+            await saveState();
+            closeStockModal();
+            renderUniverseManager();
+        };
+
+        window.editIndex = (id) => {
+            const idx = appState.indices.find(i => i.id === id);
+            if(!idx) return;
+            document.getElementById('idx-id').value = idx.id;
+            document.getElementById('idx-category').value = idx.category;
+            
+            const select = document.getElementById('idx-name-select');
+            const input = document.getElementById('idx-name-input');
+            
+            updateIndexNameDropdown(); 
+            
+            let optionExists = Array.from(select.options).some(opt => opt.value === idx.name);
+            if (optionExists) {
+                select.value = idx.name;
+                select.classList.remove('hidden');
+                input.classList.add('hidden');
+            } else {
+                select.value = 'custom';
+                select.classList.remove('hidden');
+                input.value = idx.name;
+                input.classList.remove('hidden');
+            }
+        };
+
+        window.deleteIndex = async (id) => {
+            if(!confirm("Delete this index?")) return;
+            appState.indices = appState.indices.filter(i => i.id !== id);
+            appState.stocks.forEach(s => s.indexIds = s.indexIds.filter(x => x !== id)); 
+            
+            if (selectedIndexFilter === id) selectedIndexFilter = null;
+            await saveState();
+            renderUniverseManager();
+        };
+
+        window.editStock = (id) => {
+            const stk = appState.stocks.find(s => s.id === id);
+            if(!stk) return;
+            document.getElementById('stk-id').value = stk.id;
+            document.getElementById('stk-symbol').value = stk.symbol;
+            document.getElementById('stk-name').value = stk.name;
+            document.getElementById('stk-sector').value = stk.sector;
+            document.getElementById('stk-price').value = stk.currentPrice;
+            
+            document.querySelectorAll('input[name="stk-indices"]').forEach(cb => {
+                cb.checked = stk.indexIds.includes(cb.value);
+            });
+            document.getElementById('stock-modal').classList.remove('hidden');
+        };
+
+        window.deleteStock = async (id) => {
+            if(!confirm("Delete this stock?")) return;
+            appState.stocks = appState.stocks.filter(s => s.id !== id);
+            selectedStockIds.delete(id);
+            await saveState();
+            renderUniverseManager();
+        };
+
+        // Utility: Parse CSV robustly
+        function parseCSVLine(text) {
+            let ret = [], inQuote = false, value = '';
+            for (let ch of text) {
+                if (inQuote) {
+                    if (ch === '"') inQuote = false;
+                    else value += ch;
+                } else {
+                    if (ch === '"') inQuote = true;
+                    else if (ch === ',') { ret.push(value.trim()); value = ''; }
+                    else value += ch;
+                }
+            }
+            ret.push(value.trim());
+            return ret;
+        }
+
+        // Advanced CSV Import & Column Mapping Tool
+        let currentCSVLines = [];
+        let currentCSVHeaders = [];
+
+        window.resetImportModal = () => {
+            document.getElementById('import-step-1').classList.remove('hidden');
+            document.getElementById('import-step-2').classList.add('hidden');
+            document.getElementById('import-step-2').classList.remove('flex');
+            document.getElementById('import-stock-file').value = '';
+            document.getElementById('import-file-name').innerText = 'No file selected';
+            currentCSVLines = [];
+            currentCSVHeaders = [];
+        };
+
+        window.handleCSVFileSelect = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            document.getElementById('import-file-name').innerText = file.name;
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const text = event.target.result;
+                // Handle different newline characters safely
+                currentCSVLines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+                
+                if (currentCSVLines.length < 2) {
+                    alert("File appears to be empty or has no data rows.");
+                    return;
+                }
+
+                // Extract headers
+                currentCSVHeaders = parseCSVLine(currentCSVLines[0]);
+                
+                // Helper to populate dropdowns and auto-guess mapping
+                const populateDropdown = (id, keywords) => {
+                    const select = document.getElementById(id);
+                    select.innerHTML = '<option value="-1">-- Skip / Not Present --</option>';
+                    
+                    let bestMatchIdx = -1;
+                    currentCSVHeaders.forEach((header, idx) => {
+                        const cleanHeader = header.replace(/"/g, '').trim();
+                        const opt = document.createElement('option');
+                        opt.value = idx;
+                        opt.text = cleanHeader || `Column ${idx + 1}`;
+                        select.appendChild(opt);
+                        
+                        // Auto-match logic based on common keywords
+                        if (bestMatchIdx === -1) {
+                            const lowerHeader = cleanHeader.toLowerCase();
+                            for (let kw of keywords) {
+                                if (lowerHeader === kw || (kw.length >= 3 && lowerHeader.includes(kw))) {
+                                    bestMatchIdx = idx;
+                                    break;
+                                }
+                            }
+                        }
+                    });
+                    if (bestMatchIdx !== -1) select.value = bestMatchIdx;
+                };
+
+                // Try to automatically map standard columns
+                populateDropdown('map-col-symbol', ['symbol', 'ticker', 'scrip']);
+                populateDropdown('map-col-name', ['company', 'name', 'security']);
+                populateDropdown('map-col-sector', ['sector', 'industry', 'macro']);
+                populateDropdown('map-col-price', ['ltp', 'close', 'price', 'last']);
+
+                // Render Data Preview Table (First 3 rows)
+                const previewTable = document.getElementById('csv-preview-table');
+                let thead = '<thead><tr>' + currentCSVHeaders.map(h => `<th class="px-3 py-2 bg-slate-900 border-b border-slate-700">${h}</th>`).join('') + '</tr></thead>';
+                let tbody = '<tbody>';
+                const rowsToShow = Math.min(3, currentCSVLines.length - 1);
+                for(let i=1; i<=rowsToShow; i++) {
+                    const cols = parseCSVLine(currentCSVLines[i]);
+                    tbody += '<tr class="hover:bg-slate-800">' + cols.map(c => `<td class="px-3 py-1.5 border-b border-slate-700/50">${c}</td>`).join('') + '</tr>';
+                }
+                tbody += '</tbody>';
+                previewTable.innerHTML = thead + tbody;
+
+                // Switch UI to Step 2 (Mapping Mode)
+                document.getElementById('import-step-1').classList.add('hidden');
+                document.getElementById('import-step-2').classList.remove('hidden');
+                document.getElementById('import-step-2').classList.add('flex');
+            };
+            reader.readAsText(file);
+        };
+
+        window.executeCSVImport = async () => {
+            const symIdx = parseInt(document.getElementById('map-col-symbol').value);
+            const nameIdx = parseInt(document.getElementById('map-col-name').value);
+            const secIdx = parseInt(document.getElementById('map-col-sector').value);
+            const priceIdx = parseInt(document.getElementById('map-col-price').value);
+            const tagIndexId = document.getElementById('import-tag-index').value;
+
+            if (symIdx === -1) {
+                alert("The 'Symbol' column is required to import stocks. Please map it.");
+                return;
+            }
+
+            let added = 0;
+            let updated = 0;
+
+            for (let i = 1; i < currentCSVLines.length; i++) {
+                const cols = parseCSVLine(currentCSVLines[i]);
+                if (cols.length <= symIdx) continue; // Skip broken rows
+                
+                let symbol = cols[symIdx] ? cols[symIdx].replace(/"/g, '').trim().toUpperCase() : '';
+                if(!symbol) continue; // Skip rows with blank symbols
+
+                // Use Symbol as Name if Name column is skipped or blank
+                let name = (nameIdx !== -1 && cols[nameIdx]) ? cols[nameIdx].replace(/"/g, '').trim() : symbol;
+                let sector = (secIdx !== -1 && cols[secIdx]) ? cols[secIdx].replace(/"/g, '').trim() : 'Uncategorized';
+                
+                let price = 0;
+                if (priceIdx !== -1 && cols[priceIdx]) {
+                    let rawPrice = cols[priceIdx].replace(/"/g, '').replace(/,/g, '').trim();
+                    price = parseFloat(rawPrice) || 0;
+                }
+
+                let existing = appState.stocks.find(s => s.symbol === symbol);
+                const newIndexIds = tagIndexId ? [tagIndexId] : [];
+
+                if (existing) {
+                    existing.name = name;
+                    // Only overwrite sector if it was explicitly mapped in the CSV
+                    if(secIdx !== -1 && sector !== 'Uncategorized') existing.sector = sector; 
+                    // Only overwrite price if a valid one was found in the CSV
+                    if(priceIdx !== -1 && price > 0) existing.currentPrice = price; 
+                    
+                    if (tagIndexId && !existing.indexIds.includes(tagIndexId)) {
+                        existing.indexIds.push(tagIndexId);
+                    }
+                    updated++;
+                } else {
+                    appState.stocks.push({
+                        id: 'stk_'+Date.now()+'_'+Math.random().toString(36).substr(2,9),
+                        symbol, name, sector, currentPrice: price, indexIds: newIndexIds
+                    });
+                    added++;
+                }
+            }
+
+            await saveState();
+            closeImportStocksModal();
+            resetImportModal();
+            alert(`Import Complete!\n\nAdded: ${added} new stocks.\nUpdated: ${updated} existing stocks.`);
+            renderUniverseManager();
+        };
+
+        // --- STREAMING_CHUNK: Index Dropdown Logic ---
+        const themeIndexMap = {
+            "Broad Market": ["Nifty 50", "Nifty Next 50", "Nifty 100", "Nifty 200", "Nifty 500", "Nifty Midcap 150", "Nifty Smallcap 250", "Nifty Microcap 250", "Nifty LargeMidcap 250"],
+            "Sectoral": ["Nifty Auto", "Nifty Bank", "Nifty Financial Services", "Nifty FMCG", "Nifty IT", "Nifty Media", "Nifty Metal", "Nifty Pharma", "Nifty PSU Bank", "Nifty Private Bank", "Nifty Realty", "Nifty Healthcare", "Nifty Consumer Durables", "Nifty Oil & Gas"],
+            "Thematic": ["Nifty Commodities", "Nifty India Consumption", "Nifty CPSE", "Nifty Energy", "Nifty Infrastructure", "Nifty MNC", "Nifty PSE", "Nifty Services Sector", "Nifty Shariah 25", "Nifty100 Liquid 15", "Nifty Midcap Liquid 15", "Nifty India Defence", "Nifty India Manufacturing"],
+            "Factor/Strategy": ["Nifty Dividend Opportunities 50", "Nifty50 Value 20", "Nifty100 Quality 30", "Nifty50 Equal Weight", "Nifty100 Equal Weight", "Nifty100 Low Volatility 30", "Nifty Alpha 50", "Nifty200 Quality 30", "Nifty Alpha Low-Volatility 30", "Nifty200 Momentum 30", "Nifty Midcap150 Momentum 50"]
+        };
+
+        window.updateIndexNameDropdown = () => {
+            const category = document.getElementById('idx-category').value;
+            const select = document.getElementById('idx-name-select');
+            const inputContainer = document.getElementById('idx-name-input');
+            
+            select.innerHTML = '<option value="">-- Select Index --</option>';
+            
+            if (themeIndexMap[category]) {
+                themeIndexMap[category].forEach(name => {
+                    select.innerHTML += `<option value="${name}">${name}</option>`;
+                });
+                select.innerHTML += `<option value="custom">-- Custom Name... --</option>`;
+                select.classList.remove('hidden');
+                inputContainer.classList.add('hidden');
+            } else if (category === 'Custom') {
+                select.classList.add('hidden');
+                inputContainer.classList.remove('hidden');
+            } else {
+                select.classList.add('hidden');
+                inputContainer.classList.add('hidden');
+            }
+        };
+
+        document.addEventListener('change', function(e) {
+            if (e.target && e.target.id === 'idx-name-select') {
+                if (e.target.value === 'custom') {
+                    document.getElementById('idx-name-input').classList.remove('hidden');
+                    document.getElementById('idx-name-input').focus();
+                } else {
+                    document.getElementById('idx-name-input').classList.add('hidden');
+                }
+            }
+        });
+
+        // --- STREAMING_CHUNK: Main Render Logic ---
+        function renderUniverseManager() {
+            const c = getContainer();
+            const displayStocks = getDisplayStocks();
+            
+            const isAllSelected = displayStocks.length > 0 && displayStocks.every(s => selectedStockIds.has(s.id));
+
+            const renderSortIcon = (col) => {
+                if (stockSort.column !== col) return '<span class="opacity-30 ml-1">↕</span>';
+                return stockSort.direction === 'asc' ? '<span class="text-blue-400 ml-1">↑</span>' : '<span class="text-blue-400 ml-1">↓</span>';
+            };
+
+            const selectedIndexObj = selectedIndexFilter ? appState.indices.find(i => i.id === selectedIndexFilter) : null;
+            const stockTableTitle = selectedIndexObj 
+                ? `Stocks in ${selectedIndexObj.name} (${displayStocks.length})` 
+                : `Stock Universe (${appState.stocks.length})`;
+
+            const html = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+                    
+                    <!-- INDICES COLUMN -->
+                    <div class="card flex flex-col h-[80vh]">
+                        <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
+                            <h3 class="text-lg font-semibold text-blue-400">Indices (${appState.indices.length})</h3>
+                        </div>
+                        <form id="form-index" class="mb-4 space-y-2" onsubmit="handleIndexSubmit(event)">
+                            <input type="hidden" id="idx-id">
+                            <select id="idx-category" class="input-field text-sm" required onchange="updateIndexNameDropdown()">
+                                <option value="">-- Select Theme --</option>
+                                <option value="Broad Market">Broad Market</option>
+                                <option value="Sectoral">Sectoral</option>
+                                <option value="Thematic">Thematic</option>
+                                <option value="Factor/Strategy">Factor/Strategy</option>
+                                <option value="Custom">Custom</option>
+                            </select>
+                            <div id="idx-name-container">
+                                <select id="idx-name-select" class="input-field text-sm hidden">
+                                    <option value="">-- Select Index --</option>
+                                </select>
+                                <input type="text" id="idx-name-input" class="input-field text-sm hidden mt-2" placeholder="Custom Index Name">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-full text-xs py-2">Save Index</button>
+                        </form>
+                        <div class="text-xs text-slate-400 mb-2 italic px-1">Click an index to filter stocks.</div>
+                        <div class="flex-1 overflow-y-auto pr-2 space-y-2" id="index-list">
+                            ${appState.indices.map(idx => {
+                                const isSelected = selectedIndexFilter === idx.id;
+                                return `
+                                <div class="p-3 rounded flex justify-between items-center group cursor-pointer transition-colors border 
+                                    ${isSelected ? 'bg-blue-900/40 border-blue-500' : 'bg-slate-800 border-slate-700 hover:border-slate-500'}"
+                                    onclick="toggleIndexFilter('${idx.id}', event)">
+                                    <div>
+                                        <div class="font-medium ${isSelected ? 'text-blue-300' : ''}">${idx.name}</div>
+                                        <div class="text-xs ${isSelected ? 'text-blue-400/80' : 'text-slate-400'}">${idx.category}</div>
+                                    </div>
+                                    <div class="space-x-2 ${isSelected ? 'opacity-100' : 'opacity-0'} group-hover:opacity-100 transition-opacity flex items-center">
+                                        <button onclick="editIndex('${idx.id}'); event.stopPropagation();" class="text-blue-400 hover:text-blue-300 p-1">✏️</button>
+                                        <button onclick="deleteIndex('${idx.id}'); event.stopPropagation();" class="text-red-400 hover:text-red-300 p-1">🗑️</button>
+                                    </div>
+                                </div>
+                            `}).join('')}
+                        </div>
+                    </div>
+
+                    <!-- STOCKS COLUMN -->
+                    <div class="card lg:col-span-2 flex flex-col h-[80vh]">
+                        <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
+                            <div class="flex items-center space-x-3">
+                                <h3 class="text-lg font-semibold text-indigo-400">${stockTableTitle}</h3>
+                                ${selectedIndexFilter ? `<button onclick="clearIndexFilter()" class="text-xs bg-slate-700 hover:bg-slate-600 px-2 py-1 rounded text-slate-300 transition-colors">✕ Clear Filter</button>` : ''}
+                            </div>
+                            <div class="flex space-x-2">
+                                ${selectedStockIds.size > 0 ? `<button onclick="deleteSelectedStocks()" class="btn bg-red-600/20 text-red-400 hover:bg-red-600/40 border border-red-500/30 text-xs px-3 py-1.5 transition-all">🗑️ Delete Selected (${selectedStockIds.size})</button>` : ''}
+                                ${displayStocks.length > 0 ? `<button onclick="deleteAllDisplayedStocks()" class="btn btn-ghost text-red-400 hover:text-red-300 text-xs px-3 py-1.5" title="Delete All Displayed">🗑️ Delete All</button>` : ''}
+                                
+                                <button onclick="openImportStocksModal()" class="btn btn-ghost text-xs px-3 py-1.5" title="Import Stocks via CSV">
+                                    📥 Import CSV
+                                </button>
+                                <button onclick="openStockModal()" class="btn btn-primary text-xs">+ Add Stock</button>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto flex-1 relative">
+                            ${displayStocks.length === 0 ? `
+                                <div class="absolute inset-0 flex flex-col items-center justify-center text-slate-500">
+                                    <div class="text-4xl mb-2">👻</div>
+                                    <p>${selectedIndexFilter ? `No stocks found in ${selectedIndexObj.name}.` : 'Your stock universe is empty.'}</p>
+                                    ${selectedIndexFilter ? `<button onclick="openImportStocksModal()" class="mt-4 btn btn-primary text-xs">Import Stocks Here</button>` : ''}
+                                </div>
+                            ` : `
+                            <table class="w-full text-left whitespace-nowrap">
+                                <thead>
+                                    <tr>
+                                        <th class="w-10 px-3 py-3 text-center">
+                                            <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAllStocks(event)" ${isAllSelected ? 'checked' : ''} class="w-4 h-4 rounded border-slate-600 bg-slate-700 text-blue-500 focus:ring-blue-500">
+                                        </th>
+                                        <th class="cursor-pointer hover:text-white select-none transition-colors" onclick="toggleStockSort('symbol')">Symbol ${renderSortIcon('symbol')}</th>
+                                        <th class="cursor-pointer hover:text-white select-none transition-colors" onclick="toggleStockSort('name')">Company ${renderSortIcon('name')}</th>
+                                        <th class="cursor-pointer hover:text-white select-none transition-colors" onclick="toggleStockSort('sector')">Sector ${renderSortIcon('sector')}</th>
+                                        <th class="cursor-pointer hover:text-white select-none transition-colors" onclick="toggleStockSort('currentPrice')">Price ${renderSortIcon('currentPrice')}</th>
+                                        <th>Indices</th>
+                                        <th class="text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${displayStocks.map(stk => {
+                                        const idxNames = stk.indexIds.map(id => {
+                                            const i = appState.indices.find(x => x.id === id);
+                                            return i ? i.name : '';
+                                        }).filter(Boolean).join(', ');
+                                        return `
+                                        <tr>
+                                            <td class="px-3 py-3 text-center">
+                                                <input type="checkbox" onchange="toggleStockSelection('${stk.id}', event)" ${selectedStockIds.has(stk.id) ? 'checked' : ''} class="stock-checkbox w-4 h-4 rounded border-slate-600 bg-slate-700 text-blue-500 focus:ring-blue-500 cursor-pointer">
+                                            </td>
+                                            <td class="font-bold text-blue-300">${stk.symbol}</td>
+                                            <td>${stk.name}</td>
+                                            <td><span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-xs">${stk.sector || 'Uncategorized'}</span></td>
+                                            <td>₹${stk.currentPrice}</td>
+                                            <td class="text-xs text-slate-400 max-w-[150px] truncate" title="${idxNames}">${idxNames || '-'}</td>
+                                            <td class="text-right">
+                                                <button onclick="editStock('${stk.id}')" class="text-blue-400 hover:text-blue-300 mr-2 text-xs p-1">Edit</button>
+                                                <button onclick="deleteStock('${stk.id}')" class="text-red-400 hover:text-red-300 text-xs p-1">Del</button>
+                                            </td>
+                                        </tr>
+                                    `}).join('')}
+                                </tbody>
+                            </table>
+                            `}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADD STOCK MODAL -->
+                <div id="stock-modal" class="fixed inset-0 modal-overlay hidden z-50 flex items-center justify-center">
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-6 w-[500px] max-w-full shadow-2xl">
+                        <h3 class="text-xl font-bold mb-4 text-blue-400">Manage Stock</h3>
+                        <form id="form-stock" onsubmit="handleStockSubmit(event)" class="space-y-4">
+                            <input type="hidden" id="stk-id">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs text-slate-400">Symbol</label><input type="text" id="stk-symbol" required class="input-field uppercase"></div>
+                                <div><label class="text-xs text-slate-400">Company Name</label><input type="text" id="stk-name" required class="input-field"></div>
+                                <div><label class="text-xs text-slate-400">Sector</label><input type="text" id="stk-sector" class="input-field"></div>
+                                <div><label class="text-xs text-slate-400">Current Price (₹)</label><input type="number" step="0.05" id="stk-price" class="input-field"></div>
+                            </div>
+                            
+                            <div>
+                                <label class="text-xs text-slate-400 mb-1 block">Tag to Indices</label>
+                                <div class="max-h-32 overflow-y-auto border border-slate-700 rounded p-2 bg-slate-800 space-y-1">
+                                    ${appState.indices.length === 0 ? '<div class="text-xs text-slate-500">No indices created yet.</div>' : ''}
+                                    ${appState.indices.map(idx => `
+                                        <label class="flex items-center space-x-2 text-sm cursor-pointer">
+                                            <input type="checkbox" name="stk-indices" value="${idx.id}" class="rounded border-slate-600 text-blue-500 bg-slate-900">
+                                            <span>${idx.name}</span>
+                                        </label>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end space-x-3 pt-4 border-t border-slate-800">
+                                <button type="button" onclick="closeStockModal()" class="btn btn-ghost">Cancel</button>
+                                <button type="submit" class="btn btn-primary">Save Stock</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- IMPORT STOCKS CSV MODAL -->
+                <div id="import-stock-modal" class="fixed inset-0 modal-overlay hidden z-50 flex items-center justify-center">
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-6 w-[700px] max-w-full shadow-2xl flex flex-col max-h-[90vh]">
+                        <h3 class="text-xl font-bold mb-4 text-blue-400">Import & Map CSV Data</h3>
+                        
+                        <!-- STEP 1: Upload -->
+                        <div id="import-step-1" class="space-y-4">
+                            <p class="text-sm text-slate-400 mb-4">Upload a CSV file (e.g., NSE/BSE lists). You will map your columns in the next step.</p>
+                            
+                            <div>
+                                <label class="text-xs text-slate-400 mb-1 block">Auto-Tag to Index (Optional)</label>
+                                <select id="import-tag-index" class="input-field text-sm">
+                                    <!-- Populated dynamically -->
+                                </select>
+                                <p class="text-[10px] text-slate-500 mt-1">All imported stocks will be automatically linked to this index.</p>
+                            </div>
+                            
+                            <div class="border-2 border-dashed border-slate-700 rounded-lg p-8 text-center hover:border-blue-500 transition-colors bg-slate-800/50 mt-4">
+                                <input type="file" id="import-stock-file" accept=".csv" class="hidden" onchange="handleCSVFileSelect(event)">
+                                <label for="import-stock-file" class="cursor-pointer text-sm font-medium text-blue-400 hover:text-blue-300 w-full h-full block">
+                                    <div class="text-3xl mb-2">📁</div>
+                                    Click here to browse CSV file
+                                </label>
+                                <div id="import-file-name" class="mt-3 text-xs text-slate-500 bg-slate-900 inline-block px-3 py-1 rounded-full">No file selected</div>
+                            </div>
+                            
+                            <div class="flex justify-end space-x-3 pt-6 border-t border-slate-800 mt-6">
+                                <button type="button" onclick="closeImportStocksModal()" class="btn btn-ghost">Cancel</button>
+                            </div>
+                        </div>
+
+                        <!-- STEP 2: Map Columns -->
+                        <div id="import-step-2" class="hidden flex-col h-full overflow-hidden">
+                            <p class="text-sm text-slate-300 mb-4">Map your CSV columns to ITOS fields:</p>
+                            
+                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 bg-slate-800 p-4 rounded border border-slate-700">
+                                <div>
+                                    <label class="text-[11px] text-slate-400 block mb-1 uppercase tracking-wider">Symbol <span class="text-red-400">*</span></label>
+                                    <select id="map-col-symbol" class="input-field text-xs bg-slate-900 border-slate-600"></select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-slate-400 block mb-1 uppercase tracking-wider">Company Name</label>
+                                    <select id="map-col-name" class="input-field text-xs bg-slate-900 border-slate-600"></select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-slate-400 block mb-1 uppercase tracking-wider">Sector</label>
+                                    <select id="map-col-sector" class="input-field text-xs bg-slate-900 border-slate-600"></select>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-slate-400 block mb-1 uppercase tracking-wider">Current Price</label>
+                                    <select id="map-col-price" class="input-field text-xs bg-slate-900 border-slate-600"></select>
+                                </div>
+                            </div>
+
+                            <div class="text-xs text-slate-400 mb-2 font-medium">Data Preview (First 3 rows):</div>
+                            <div class="overflow-x-auto border border-slate-700 rounded bg-slate-800/50 flex-1 mb-6 max-h-48 custom-scrollbar">
+                                <table class="w-full text-left whitespace-nowrap text-xs" id="csv-preview-table">
+                                    <!-- Preview rendered here dynamically -->
+                                </table>
+                            </div>
+
+                            <div class="flex justify-between items-center pt-4 border-t border-slate-800">
+                                <button type="button" onclick="resetImportModal()" class="btn btn-ghost text-xs py-1.5">← Back to Upload</button>
+                                <div class="space-x-3">
+                                    <button type="button" onclick="closeImportStocksModal()" class="btn btn-ghost text-xs py-1.5">Cancel</button>
+                                    <button type="button" onclick="executeCSVImport()" class="btn btn-primary bg-indigo-600 hover:bg-indigo-500 border-indigo-500">🚀 Import Mapped Data</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            `;
+            c.innerHTML = html;
+        }
+
+        // --- 4. BOOTSTRAP APP ---
+        window.onload = async () => {
+            if (!window.idb) {
+                console.warn("IndexedDB library failed to load. Falling back to localStorage.");
+            }
+            await initDB();
+            
+            document.querySelectorAll('.sidebar-item').forEach(el => {
+                el.addEventListener('click', () => switchModule(el.dataset.target));
+            });
+            
+            switchModule(activeModule);
+        };
+    </script>
+</body>
+</html>
